@@ -1,26 +1,28 @@
-// src/jobs/jobs.module.ts
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { BullModule } from '@nestjs/bullmq';
-import { JobsService } from './jobs.service';
-import { JobsController } from './jobs.controller';
-import { JobsProcessor } from './jobs.processor';
+import { BullModule } from '@nestjs/bullmq'; 
+
+import { JobService } from './jobs.service';
+import { JobController } from './jobs.controller';
+import { JobProcessor } from './jobs.processor';
 import { Job } from './entities/job.entity';
 import { JobSchedule } from './entities/job-schedule.entity';
 import { JobLog } from './entities/job-log.entity';
+
+export const JOB_QUEUE_NAME = 'scheduler_queue';
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([Job, JobSchedule, JobLog]),
     BullModule.registerQueue({
-      name: 'job-queue',
       connection: {
         host: '127.0.0.1',
         port: 6379,
       },
     }),
   ],
-  controllers: [JobsController],
-  providers: [JobsService, JobsProcessor], 
+  controllers: [JobController],
+  providers: [JobService, JobProcessor],
+  exports: [TypeOrmModule, BullModule],
 })
 export class JobsModule {}

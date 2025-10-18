@@ -1,48 +1,41 @@
-// src/jobs/jobs.controller.ts
-import { Controller, Post, Get, Body, Logger, Res, HttpStatus, Param, Patch, Delete } from '@nestjs/common';
-import { JobsService } from './jobs.service';
-import type { Response } from 'express';
+import { 
+  Controller, Post, Body, Get, Param, Delete, Patch, 
+  HttpCode, HttpStatus, ParseIntPipe 
+} from '@nestjs/common';
+import { JobService } from './jobs.service';
+import { CreateJobDto } from './dto/create-job.dto';
+import { Job } from './entities/job.entity';
 
-@Controller('jobs')
-export class JobsController {
-  private readonly logger = new Logger(JobsController.name);
-
-  constructor(private readonly jobsService: JobsService) {}
+@Controller('api/jobs')
+export class JobController {
+  constructor(private readonly jobService: JobService) {}
 
   @Post()
-  async createJob(@Body() jobData: any, @Res() res: Response) {
-    try {
-      const newJob = await this.jobsService.createJob(jobData);
-      return res.status(HttpStatus.CREATED).json({
-        message: 'Job created successfully',
-        job: newJob,
-      });
-    } catch (error) {
-      this.logger.error('Failed to create job:', error.message);
-      return res.status(HttpStatus.BAD_REQUEST).json({
-        message: 'Failed to create job',
-        error: error.message,
-      });
-    }
+  @HttpCode(HttpStatus.CREATED)
+  async create(@Body() createJobDto: CreateJobDto): Promise<Job> {
+    return this.jobService.create(createJobDto);
+  }
+
+  @Get(':id')
+  async findOne(@Param('id', ParseIntPipe) id: number): Promise<Job> {
+    return this.jobService.findOne(id);
+  }
+  
+  @Patch(':id/pause')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async pause(@Param('id', ParseIntPipe) id: number) {
+    await this.jobService.pauseJob(id);
+  }
+
+  @Patch(':id/resume')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async resume(@Param('id', ParseIntPipe) id: number) {
+    await this.jobService.resumeJob(id);
   }
 
   @Delete(':id')
-async deleteJob(@Param('id') jobId: string, @Res() res: Response) {
-    try {
-        await this.jobsService.deleteJob(jobId);
-        return res.status(HttpStatus.OK).json({
-            message: `Job with ID ${jobId} deleted successfully from DB and Queue.`,
-        });
-    } catch (error) {
-        // Sử dụng HttpStatus tương ứng với lỗi ném ra từ Service
-        const status = error.message.includes('not found') ? HttpStatus.NOT_FOUND : HttpStatus.INTERNAL_SERVER_ERROR;
-        this.logger.error(`Failed to delete job ID ${jobId}:`, error.message);
-        
-        return res.status(status).json({
-            message: `Failed to delete job ID ${jobId}`,
-            error: error.message,
-        });
-    }
-}
-
+  @HttpCode(HttpStatus.NO_CONTENT) 
+  async delete(@Param('id', ParseIntPipe) id: number): Promise<void> {
+    await this.jobService.delete(id);
+  }
 }

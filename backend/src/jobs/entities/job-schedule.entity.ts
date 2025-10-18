@@ -1,25 +1,51 @@
-// src/jobs/entities/job-schedule.entity.ts
-import { Entity, Column, PrimaryGeneratedColumn, ManyToOne, JoinColumn } from 'typeorm';
-import { Job } from './job.entity';
+import { 
+  Entity, 
+  Column, 
+  PrimaryGeneratedColumn, 
+  CreateDateColumn, 
+  ManyToOne, 
+  JoinColumn, 
+  OneToMany 
+} from 'typeorm';
+import { Job} from './job.entity';
+import { JobLog } from './job-log.entity'; 
+import { JobStatus } from './job-status.enum';
 
-@Entity()
+@Entity('job_schedules') 
 export class JobSchedule {
-  @PrimaryGeneratedColumn('uuid')
-  id: string; // ID riêng của JobSchedule
+  @PrimaryGeneratedColumn()
+  id: number;
 
-  @Column({ type: 'uuid' })
-  job_id: string; // Khóa ngoại tới bảng jobs
+  @Column()
+  jobId: number; 
 
-  @ManyToOne(() => Job)
-  @JoinColumn({ name: 'job_id' })
+  @ManyToOne(() => Job, job => job.schedules, {
+    onDelete: 'CASCADE',
+  })
+  @JoinColumn({ name: 'jobId' })
   job: Job;
 
-  @Column({ type: 'varchar', nullable: true })
-  bull_job_id?: string;
+@Column({ 
+  type: 'enum', 
+  enum: JobStatus, 
+  default: JobStatus.PENDING 
+})
+status: JobStatus;
 
-  @Column({ type: 'text', nullable: true })
-  repeat_key: string | null; 
 
-  @Column({ type: 'timestamp', default: () => 'CURRENT_TIMESTAMP' })
-  created_at: Date;
+  @CreateDateColumn()
+  startTime: Date;
+
+  @Column({ nullable: true })
+  endTime: Date;
+
+  @Column({ type: 'integer', nullable: true })
+  durationMs: number;
+  @Column({ type: 'jsonb', nullable: true })
+  result: any; 
+
+  @OneToMany(() => JobLog, log => log.schedule, {
+        cascade: true, 
+    })
+  logs: JobLog[]; 
 }

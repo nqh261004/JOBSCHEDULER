@@ -1,29 +1,52 @@
-import { Entity, Column, PrimaryGeneratedColumn } from 'typeorm';
+import { 
+  Entity, 
+  Column, 
+  PrimaryGeneratedColumn, 
+  CreateDateColumn, 
+  UpdateDateColumn, 
+  OneToMany 
+} from 'typeorm';
+import { JobSchedule } from './job-schedule.entity'; 
+import { JobStatus } from './job-status.enum';
 
-@Entity()
+export enum JobType {
+  ONE_TIME = 'one-time',
+  CRON = 'cron',
+  INTERVAL = 'interval',
+  BATCH = 'batch',
+}
+
+@Entity('jobs')
 export class Job {
-  @PrimaryGeneratedColumn('uuid')
-  id: string;
+  @PrimaryGeneratedColumn()
+  id: number;
 
   @Column()
   name: string;
 
-  @Column({nullable: true
-  }) 
-  task_name: string;
+  @Column({ type: 'enum', enum: JobType })
+  type: JobType;
 
-  @Column()
-  type: string;
+  @Column({ nullable: true })
+  cronExpression: string;
 
-  @Column({ type: 'jsonb', nullable: true })
-  schedule_config: any;
+  @Column({ type: 'integer', nullable: true })
+  intervalSeconds: number;
+
+  @Column({ type: 'enum', enum: JobStatus, default: JobStatus.PENDING })
+  status: JobStatus; 
 
   @Column({ type: 'jsonb', nullable: true })
   payload: any;
 
-  @Column()
-  status: string;
+  @CreateDateColumn()
+  createdAt: Date;
 
-  @Column({ type: 'timestamp', default: () => 'CURRENT_TIMESTAMP' })
-  created_at: Date;
+  @UpdateDateColumn()
+  updatedAt: Date;
+
+  @OneToMany(() => JobSchedule, schedule => schedule.job,{
+    cascade: true,
+  })
+  schedules: JobSchedule[];
 }
